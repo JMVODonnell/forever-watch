@@ -1,0 +1,767 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FOREVER WATCH — PFAS & Forever-Chemicals Tracker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;0,9..144,900;1,9..144,500&family=Hanken+Grotesk:wght@400;500;700;800&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#0a0b0a; --ink-2:#101310; --ink-3:#171b16; --ink-4:#1e231c;
+    --paper:#ece7db; --paper-dim:#9a9c91; --paper-faint:#62655d;
+    --toxic:#c8f01e; --toxic-soft:rgba(200,240,30,.13); --toxic-line:rgba(200,240,30,.32);
+    --alert:#ff3a1d; --amber:#f4a81e; --steel:#8fb6c9;
+    --line:rgba(236,231,219,.11); --line-2:rgba(236,231,219,.06);
+    --display:'Fraunces',Georgia,serif; --body:'Hanken Grotesk',system-ui,sans-serif; --mono:'Space Mono',ui-monospace,monospace;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth;scroll-padding-top:84px}
+  body{
+    background:var(--ink); color:var(--paper); font-family:var(--body);
+    line-height:1.55; -webkit-font-smoothing:antialiased; overflow-x:hidden;
+    background-image:radial-gradient(circle at 12% -5%,rgba(200,240,30,.06),transparent 45%),radial-gradient(circle at 90% 0%,rgba(255,58,29,.05),transparent 40%);
+  }
+  body::before{
+    content:"";position:fixed;inset:0;pointer-events:none;z-index:9999;opacity:.025;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+  a{color:inherit;text-decoration:none}
+  ::selection{background:var(--toxic);color:var(--ink)}
+
+  /* ===== TICKER ===== */
+  .ticker{position:sticky;top:0;z-index:60;background:var(--alert);color:#fff;overflow:hidden;border-bottom:1px solid rgba(0,0,0,.3);height:34px;display:flex;align-items:stretch}
+  .ticker-label{position:relative;z-index:3;flex:none;background:#000;color:var(--alert);font-family:var(--mono);font-weight:700;font-size:11px;letter-spacing:2px;padding:0 14px;display:flex;align-items:center;text-transform:uppercase;box-shadow:6px 0 8px rgba(0,0,0,.4)}
+  .ticker-viewport{position:relative;z-index:1;flex:1;overflow:hidden;display:flex;align-items:center}
+  .ticker-track{display:flex;white-space:nowrap;animation:scroll 50s linear infinite;font-family:var(--mono);font-size:12.5px;font-weight:700;will-change:transform}
+  .ticker-track span{padding:0 30px}
+  .ticker-track span::before{content:"●";color:#000;margin-right:30px;font-size:8px;vertical-align:middle}
+  @keyframes scroll{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+  .ticker-viewport:hover .ticker-track{animation-play-state:paused}
+
+  /* ===== NAV ===== */
+  nav{position:sticky;top:34px;z-index:55;background:rgba(10,11,10,.88);backdrop-filter:blur(12px);border-bottom:1px solid var(--line);}
+  .nav-in{max-width:1180px;margin:0 auto;padding:11px 24px;display:flex;align-items:center;gap:22px;overflow-x:auto;scrollbar-width:none}
+  .nav-in::-webkit-scrollbar{display:none}
+  .nav-brand{font-family:var(--display);font-weight:900;font-size:17px;letter-spacing:-.3px;flex:none;color:var(--toxic)}
+  .nav-links{display:flex;gap:20px;flex:none}
+  .nav-links a{font-family:var(--mono);font-size:11px;letter-spacing:.6px;color:var(--paper-dim);text-transform:uppercase;white-space:nowrap;transition:color .2s;border-bottom:1px solid transparent;padding-bottom:2px}
+  .nav-links a:hover{color:var(--toxic);border-color:var(--toxic)}
+  .nav-links a.nav-live{color:var(--ink);background:var(--toxic);font-weight:700;border-radius:2px;padding:4px 10px 5px;border-color:var(--toxic);display:flex;align-items:center;gap:6px}
+  .nav-links a.nav-live::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--ink);box-shadow:0 0 0 0 rgba(10,11,10,.5);animation:fpulse 1.6s infinite}
+  .nav-links a.nav-live:hover{filter:brightness(1.12);border-color:var(--toxic)}
+
+  /* ===== SHELL ===== */
+  .wrap{max-width:1180px;margin:0 auto;padding:0 24px}
+
+  /* ===== HEADER ===== */
+  header{padding:54px 0 30px;border-bottom:2px solid var(--paper);position:relative}
+  .masthead{display:flex;justify-content:space-between;align-items:flex-start;gap:30px;flex-wrap:wrap}
+  .mast-left{flex:1;min-width:280px}
+  .eyebrow{font-family:var(--mono);font-size:12px;letter-spacing:5px;color:var(--toxic);text-transform:uppercase;margin-bottom:14px;display:flex;align-items:center;gap:10px}
+  .eyebrow::after{content:"";flex:1;height:1px;background:var(--toxic-line);max-width:120px}
+  h1.title{font-family:var(--display);font-weight:900;font-size:clamp(46px,9vw,104px);line-height:.86;letter-spacing:-2px;margin-bottom:18px}
+  h1.title em{font-style:italic;font-weight:500;color:var(--toxic)}
+  .dek{font-size:16.5px;color:var(--paper-dim);max-width:560px;font-weight:400}
+  .dek b{color:var(--paper);font-weight:700}
+  .stamp{font-family:var(--mono);font-size:11px;color:var(--paper-faint);margin-top:20px;letter-spacing:.5px;display:flex;flex-wrap:wrap;gap:8px 18px}
+  .stamp b{color:var(--toxic)}
+
+  /* ===== PAN ===== */
+  .pan-wrap{flex:none;width:264px;display:flex;flex-direction:column;align-items:center;gap:8px;animation:dropin 1s cubic-bezier(.2,.8,.2,1) both}
+  @keyframes dropin{from{opacity:0;transform:translateY(-22px) rotate(-8deg)}to{opacity:1;transform:none}}
+  .pan-wrap svg{width:264px;height:auto;filter:drop-shadow(0 18px 28px rgba(0,0,0,.6));transition:transform .5s cubic-bezier(.2,.8,.2,1)}
+  .pan-wrap:hover svg{transform:rotate(-5deg) scale(1.03)}
+  .pan-cap{font-family:var(--mono);font-size:9.5px;letter-spacing:1.5px;color:var(--paper-faint);text-transform:uppercase;text-align:center}
+
+  /* ===== BREAKING ===== */
+  .breaking{margin-top:34px;border:1px solid var(--alert);background:linear-gradient(180deg,rgba(255,58,29,.07),transparent);border-radius:3px;overflow:hidden}
+  .breaking-head{display:flex;align-items:center;gap:12px;padding:12px 18px;border-bottom:1px solid rgba(255,58,29,.3);background:rgba(255,58,29,.06)}
+  .live-dot{width:9px;height:9px;border-radius:50%;background:var(--alert);box-shadow:0 0 0 0 rgba(255,58,29,.6);animation:pulse 1.8s infinite}
+  @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(255,58,29,.55)}70%{box-shadow:0 0 0 12px rgba(255,58,29,0)}100%{box-shadow:0 0 0 0 rgba(255,58,29,0)}}
+  .breaking-head h2{font-family:var(--mono);font-size:13px;font-weight:700;letter-spacing:3px;text-transform:uppercase;color:var(--alert)}
+  .breaking-grid{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:var(--line)}
+  .brk{background:var(--ink-2);padding:20px 18px;transition:background .25s}
+  .brk:hover{background:var(--ink-3)}
+  .brk .d{font-family:var(--mono);font-size:11px;color:var(--alert);letter-spacing:.5px;margin-bottom:7px}
+  .brk h3{font-family:var(--display);font-weight:600;font-size:20px;line-height:1.15;margin-bottom:8px}
+  .brk-link{color:inherit;border-bottom:1px solid rgba(255,58,29,.35);transition:.2s}
+  .brk-link:hover{color:var(--alert);border-color:var(--alert)}
+  .brk p{font-size:14px;color:var(--paper-dim)}
+
+  /* ===== COUNTDOWN ===== */
+  .countdown{margin:30px 0;border:1px solid var(--toxic-line);border-radius:3px;background:var(--toxic-soft);padding:24px 26px;display:flex;align-items:center;justify-content:space-between;gap:24px;flex-wrap:wrap}
+  .cd-text{max-width:480px}
+  .cd-text .lbl{font-family:var(--mono);font-size:11px;letter-spacing:2px;color:var(--toxic);text-transform:uppercase;margin-bottom:8px}
+  .cd-text h3{font-family:var(--display);font-size:23px;font-weight:600;line-height:1.2;margin-bottom:6px}
+  .cd-text p{font-size:13.5px;color:var(--paper-dim)}
+  .cd-clock{display:flex;gap:14px;flex:none}
+  .cd-unit{text-align:center}
+  .cd-unit .n{font-family:var(--display);font-weight:900;font-size:42px;line-height:1;color:var(--toxic);font-variant-numeric:tabular-nums}
+  .cd-unit .u{font-family:var(--mono);font-size:9px;letter-spacing:1.5px;color:var(--paper-faint);text-transform:uppercase;margin-top:5px}
+
+  /* ===== SECTIONS ===== */
+  section{padding:46px 0;border-top:1px solid var(--line)}
+  .sec-head{display:flex;align-items:baseline;gap:16px;margin-bottom:8px;flex-wrap:wrap}
+  .sec-num{font-family:var(--mono);font-size:12px;color:var(--toxic);letter-spacing:1px}
+  .sec-head h2{font-family:var(--display);font-weight:900;font-size:clamp(28px,4.5vw,42px);letter-spacing:-1px;line-height:1}
+  .sec-sub{font-size:15px;color:var(--paper-dim);max-width:680px;margin-bottom:30px}
+  .sec-sub b{color:var(--paper)}
+
+  /* timeline */
+  .tl{position:relative;padding-left:26px}
+  .tl::before{content:"";position:absolute;left:5px;top:6px;bottom:6px;width:1px;background:var(--line)}
+  .ev{position:relative;padding:0 0 26px}
+  .ev:last-child{padding-bottom:0}
+  .ev::before{content:"";position:absolute;left:-24px;top:5px;width:11px;height:11px;border-radius:50%;background:var(--ink);border:2px solid var(--paper-faint)}
+  .ev.hot::before{border-color:var(--alert);background:var(--alert);box-shadow:0 0 10px rgba(255,58,29,.7)}
+  .ev.win::before{border-color:var(--toxic);background:var(--toxic)}
+  .ev-top{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:5px}
+  .ev .date{font-family:var(--mono);font-size:12px;color:var(--paper-dim);letter-spacing:.5px}
+  .badge{font-family:var(--mono);font-size:9.5px;font-weight:700;letter-spacing:1px;text-transform:uppercase;padding:2.5px 7px;border-radius:2px;border:1px solid}
+  .b-live{color:var(--toxic);border-color:var(--toxic-line);background:var(--toxic-soft)}
+  .b-pend{color:var(--amber);border-color:rgba(244,168,30,.35);background:rgba(244,168,30,.1)}
+  .b-alert{color:var(--alert);border-color:rgba(255,58,29,.4);background:rgba(255,58,29,.08)}
+  .b-win{color:var(--ink);border-color:var(--toxic);background:var(--toxic)}
+  .b-mut{color:var(--paper-dim);border-color:var(--line);background:transparent}
+  .ev h4{font-family:var(--display);font-weight:600;font-size:18px;line-height:1.25;margin-bottom:5px}
+  .ev p{font-size:14px;color:var(--paper-dim)}
+  .ev .src{font-family:var(--mono);font-size:10.5px;color:var(--paper-faint);margin-top:6px;letter-spacing:.4px}
+  .ev .src::before{content:"↳ ";color:var(--toxic)}
+
+  /* two-col panels */
+  .panels{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+  .panel{background:var(--ink-2);border:1px solid var(--line);border-radius:3px;padding:22px 22px 24px;transition:border-color .25s,transform .25s}
+  .panel:hover{border-color:var(--toxic-line);transform:translateY(-2px)}
+  .panel h3{font-family:var(--display);font-size:19px;font-weight:600;margin-bottom:4px;display:flex;align-items:center;gap:9px}
+  .flag{font-family:var(--mono);font-size:9px;letter-spacing:1px;padding:2px 6px;border:1px solid var(--line);border-radius:2px;color:var(--paper-dim)}
+  .panel .loc{font-family:var(--mono);font-size:11px;color:var(--toxic);letter-spacing:.5px;margin-bottom:12px}
+  .panel ul{list-style:none;display:flex;flex-direction:column;gap:11px}
+  .panel li{font-size:13.5px;color:var(--paper-dim);padding-left:16px;position:relative;line-height:1.45}
+  .panel li::before{content:"—";position:absolute;left:0;color:var(--toxic)}
+  .panel li b{color:var(--paper);font-weight:700}
+  .panel li .dt{font-family:var(--mono);font-size:11px;color:var(--paper-faint)}
+
+  /* field cards */
+  .fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px}
+  .field{background:var(--ink-2);border:1px solid var(--line);border-radius:3px;padding:18px;transition:.25s}
+  .field:hover{border-color:var(--toxic-line);background:var(--ink-3)}
+  .field .tag{font-family:var(--mono);font-size:10px;letter-spacing:1px;color:var(--toxic);text-transform:uppercase;margin-bottom:8px}
+  .field h4{font-family:var(--display);font-size:18px;font-weight:600;margin-bottom:6px}
+  .field p{font-size:13px;color:var(--paper-dim)}
+
+  /* key players */
+  .players{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:3px;overflow:hidden}
+  .pl{background:var(--ink-2);padding:16px 18px}
+  .pl .role{font-family:var(--mono);font-size:9.5px;letter-spacing:1px;color:var(--toxic);text-transform:uppercase;margin-bottom:5px}
+  .pl .name{font-family:var(--display);font-size:17px;font-weight:600;margin-bottom:3px}
+  .pl .note{font-size:12px;color:var(--paper-dim)}
+
+  /* sources / alerts */
+  .src-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:14px}
+  .scard{display:block;background:var(--ink-2);border:1px solid var(--line);border-radius:3px;padding:20px;transition:.25s;position:relative}
+  .scard:hover{border-color:var(--toxic);background:var(--ink-3);transform:translateY(-2px)}
+  .scard .k{font-family:var(--mono);font-size:10px;letter-spacing:1px;color:var(--toxic);text-transform:uppercase;margin-bottom:8px}
+  .scard h4{font-family:var(--display);font-size:18px;font-weight:600;margin-bottom:6px}
+  .scard p{font-size:13px;color:var(--paper-dim)}
+  .scard .go{position:absolute;top:18px;right:18px;color:var(--paper-faint);font-size:15px;transition:.25s}
+  .scard:hover .go{color:var(--toxic);transform:translate(2px,-2px)}
+
+  /* notes */
+  .notes-box{background:var(--ink-2);border:1px solid var(--line);border-radius:3px;padding:24px}
+  .notes-in{display:flex;gap:10px;margin-bottom:18px;flex-wrap:wrap}
+  .notes-in input{flex:1;min-width:200px;background:var(--ink);border:1px solid var(--line);color:var(--paper);font-family:var(--body);font-size:14px;padding:11px 14px;border-radius:2px;outline:none;transition:.2s}
+  .notes-in input:focus{border-color:var(--toxic)}
+  .notes-in button{background:var(--toxic);color:var(--ink);border:none;font-family:var(--mono);font-weight:700;font-size:12px;letter-spacing:1px;text-transform:uppercase;padding:0 20px;border-radius:2px;cursor:pointer;transition:.2s}
+  .notes-in button:hover{filter:brightness(1.1);transform:translateY(-1px)}
+  #noteList{display:flex;flex-direction:column;gap:9px}
+  .note{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;background:var(--ink);border:1px solid var(--line);border-radius:2px;padding:12px 14px;animation:fade .3s}
+  @keyframes fade{from{opacity:0;transform:translateY(4px)}to{opacity:1}}
+  .note .nt{font-size:13.5px}
+  .note .nd{font-family:var(--mono);font-size:10px;color:var(--paper-faint);margin-top:3px}
+  .note button{background:none;border:none;color:var(--paper-faint);cursor:pointer;font-size:16px;line-height:1;transition:.2s;flex:none}
+  .note button:hover{color:var(--alert)}
+  .note-empty{font-size:13px;color:var(--paper-faint);font-style:italic}
+  .store-note{font-family:var(--mono);font-size:10.5px;color:var(--paper-faint);margin-top:14px}
+
+  /* live feed */
+  .feed-num{display:flex;align-items:center;gap:7px}
+  .feed-dot{width:8px;height:8px;border-radius:50%;background:var(--toxic);box-shadow:0 0 0 0 rgba(200,240,30,.6);animation:fpulse 1.8s infinite}
+  @keyframes fpulse{0%{box-shadow:0 0 0 0 rgba(200,240,30,.5)}70%{box-shadow:0 0 0 9px rgba(200,240,30,0)}100%{box-shadow:0 0 0 0 rgba(200,240,30,0)}}
+  #feedStatus{font-family:var(--mono);font-size:11px;letter-spacing:.5px;margin-left:4px}
+  .feed-controls{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:20px;align-items:center}
+  .feed-tab,.feed-refresh{font-family:var(--mono);font-size:11px;letter-spacing:.5px;text-transform:uppercase;padding:8px 14px;border-radius:2px;cursor:pointer;border:1px solid var(--line);background:var(--ink-2);color:var(--paper-dim);transition:.2s}
+  .feed-tab:hover,.feed-refresh:hover{border-color:var(--toxic-line);color:var(--paper)}
+  .feed-tab.active{background:var(--toxic);color:var(--ink);border-color:var(--toxic);font-weight:700}
+  .feed-refresh{margin-left:auto;color:var(--toxic)}
+  .feed-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(285px,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:3px;overflow:hidden;min-height:120px}
+  .feed-item{display:block;background:var(--ink-2);padding:16px 18px;transition:background .2s}
+  .feed-item:hover{background:var(--ink-3)}
+  .fi-title{font-family:var(--display);font-size:15.5px;font-weight:600;line-height:1.3;margin-bottom:7px;transition:color .2s}
+  .feed-item:hover .fi-title{color:var(--toxic)}
+  .fi-meta{font-family:var(--mono);font-size:10.5px;color:var(--paper-faint);letter-spacing:.4px}
+  .feed-loading,.feed-error{grid-column:1/-1;background:var(--ink-2);padding:24px;font-size:13.5px;color:var(--paper-dim);line-height:1.65}
+  .feed-loading{font-family:var(--mono);font-size:12px;color:var(--paper-faint)}
+  .feed-error a{color:var(--toxic);border-bottom:1px solid var(--toxic-line)}
+
+  /* about */
+  .about-prose{max-width:760px}
+  .about-prose p{font-size:16px;color:var(--paper);margin-bottom:16px;line-height:1.62}
+  .about-prose p b{color:var(--toxic);font-weight:700}
+  .about-prose a{color:var(--steel);border-bottom:1px solid rgba(143,182,201,.4);transition:.2s}
+  .about-prose a:hover{color:var(--toxic);border-color:var(--toxic)}
+  .video-block{margin-top:30px}
+  .video-cap{font-family:var(--mono);font-size:12px;color:var(--paper-dim);letter-spacing:.5px;margin-bottom:12px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .video-frame{position:relative;width:100%;padding-top:56.25%;border:1px solid var(--toxic-line);border-radius:3px;overflow:hidden;background:#000;box-shadow:0 20px 50px rgba(0,0,0,.5)}
+  .video-frame iframe{position:absolute;inset:0;width:100%;height:100%}
+
+  /* footer */
+  footer{border-top:2px solid var(--paper);padding:38px 0 60px;margin-top:30px}
+  .foot-grid{display:flex;justify-content:space-between;gap:30px;flex-wrap:wrap}
+  .foot-grid .big{font-family:var(--display);font-weight:900;font-size:30px;letter-spacing:-1px;line-height:.95}
+  .foot-grid .big em{color:var(--toxic);font-style:italic;font-weight:500}
+  .disc{font-size:12px;color:var(--paper-faint);max-width:440px;line-height:1.6}
+  .disc b{color:var(--paper-dim)}
+
+  @media(max-width:760px){
+    header{padding:34px 0 24px}
+    .pan-wrap{order:-1;width:160px}
+    .pan-wrap svg{width:160px}
+    .breaking-grid{grid-template-columns:1fr}
+    .panels{grid-template-columns:1fr}
+    .countdown{flex-direction:column;align-items:flex-start}
+    .cd-unit .n{font-size:34px}
+    .nav-brand{display:none}
+  }
+</style>
+</head>
+<body>
+
+<!-- TICKER -->
+<div class="ticker">
+  <div class="ticker-label">Breaking</div>
+  <div class="ticker-viewport">
+    <div class="ticker-track" id="tick">
+      <span>Loading the latest PFAS headlines…</span>
+      <span>HARDWICK II revived — Ohio court greenlights potential statewide class (Mar 20, 2026)</span>
+      <span>EU final PFAS consultation closed May 25 — SEAC verdict due end of 2026</span>
+      <span>EPA proposes rescinding limits for 4 PFAS + deadline pushed to 2031</span>
+      <span>Loading the latest PFAS headlines…</span>
+      <span>HARDWICK II revived — Ohio court greenlights potential statewide class (Mar 20, 2026)</span>
+      <span>EU final PFAS consultation closed May 25 — SEAC verdict due end of 2026</span>
+      <span>EPA proposes rescinding limits for 4 PFAS + deadline pushed to 2031</span>
+    </div>
+  </div>
+</div>
+
+<!-- NAV -->
+<nav>
+  <div class="nav-in">
+    <div class="nav-brand">FOREVER WATCH</div>
+    <div class="nav-links">
+      <a href="#breaking">Breaking</a>
+      <a href="#livefeed" class="nav-live">Live</a>
+      <a href="#about">About</a>
+      <a href="#hardwick">Hardwick II</a>
+      <a href="#eu">EU Ban</a>
+      <a href="#europe">Europe</a>
+      <a href="#shell">Shell Games</a>
+      <a href="#us">US Front</a>
+      <a href="#ireland">Ireland</a>
+      <a href="#field">The Field</a>
+      <a href="#sources">Set Alerts</a>
+      <a href="#notes">My Notes</a>
+    </div>
+  </div>
+</nav>
+
+<div class="wrap">
+
+  <!-- HEADER -->
+  <header>
+    <div class="masthead">
+      <div class="mast-left">
+        <div class="eyebrow">Forever-Chemicals Litigation &amp; Policy Desk</div>
+        <h1 class="title">Forever<br><em>Watch</em></h1>
+        <p class="dek">A single hub for the long fight over <b>PFAS</b> — the "forever chemicals" now in nearly everyone's blood. Tracking the courts, the regulators, the corporate reshuffles, and the science across the US, the EU, and Ireland.</p>
+        <div class="stamp">
+          <span>SNAPSHOT: <b>02 JUN 2026</b></span>
+          <span>STATUS: <b>LIVE FIELD</b></span>
+          <span>JURISDICTIONS: US · EU · IE</span>
+        </div>
+      </div>
+
+      <div class="pan-wrap">
+        <!-- TEFLON PAN -->
+        <svg viewBox="0 0 330 196" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="A scratched Teflon frying pan reading FUCK DUPONT">
+          <defs>
+            <radialGradient id="coat" cx="42%" cy="36%" r="75%">
+              <stop offset="0%" stop-color="#2a2d28"/>
+              <stop offset="55%" stop-color="#16180f"/>
+              <stop offset="100%" stop-color="#070806"/>
+            </radialGradient>
+            <linearGradient id="rim" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#8d9088"/>
+              <stop offset="45%" stop-color="#3a3d37"/>
+              <stop offset="100%" stop-color="#6f726a"/>
+            </linearGradient>
+            <linearGradient id="handle" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#3a3c35"/>
+              <stop offset="50%" stop-color="#15160f"/>
+              <stop offset="100%" stop-color="#000"/>
+            </linearGradient>
+          </defs>
+          <!-- handle (straight, horizontal) -->
+          <path d="M150 86 L196 82 Q210 81 210 98 Q210 115 196 114 L150 110 Z" fill="url(#handle)"/>
+          <rect x="198" y="85" width="118" height="26" rx="13" fill="url(#handle)" stroke="#000" stroke-width="1"/>
+          <rect x="206" y="90" width="100" height="3.5" rx="1.75" fill="#5a5d52" opacity=".55"/>
+          <circle cx="300" cy="98" r="5" fill="#000" stroke="#52554b" stroke-width="1.2"/>
+          <!-- pan body -->
+          <circle cx="98" cy="98" r="90" fill="url(#rim)"/>
+          <circle cx="98" cy="98" r="90" fill="none" stroke="#000" stroke-width="1.5" opacity=".55"/>
+          <circle cx="98" cy="98" r="78" fill="url(#coat)"/>
+          <!-- coating sheen -->
+          <ellipse cx="72" cy="64" rx="38" ry="21" fill="#fff" opacity=".05"/>
+          <!-- scratches -->
+          <g stroke="#6a6d62" stroke-width="0.8" opacity=".4" fill="none">
+            <path d="M44 72 Q88 88 148 78"/>
+            <path d="M38 108 Q94 120 154 110"/>
+            <path d="M52 134 Q98 146 146 134"/>
+            <path d="M66 50 Q100 60 134 52"/>
+          </g>
+          <!-- message -->
+          <text x="98" y="90" text-anchor="middle" font-family="Hanken Grotesk, sans-serif" font-weight="800" font-size="29" letter-spacing="1" fill="#ece7db">FUCK</text>
+          <text x="98" y="125" text-anchor="middle" font-family="Hanken Grotesk, sans-serif" font-weight="800" font-size="25" letter-spacing="0.5" fill="#c8f01e">DUPONT</text>
+        </svg>
+        <div class="pan-cap">Non-stick · Non-accountable · est. 1802</div>
+      </div>
+    </div>
+  </header>
+
+  <!-- BREAKING -->
+  <div class="breaking" id="breaking">
+    <div class="breaking-head"><span class="live-dot"></span><h2>Breaking — Biggest Open Threads</h2></div>
+    <div class="breaking-grid">
+      <div class="brk" id="brkLive">
+        <div class="d">20 MAR 2026 · OHIO</div>
+        <h3>Hardwick II is alive again</h3>
+        <p>An Ohio state court let the refiled "PFAS-in-your-blood" case proceed, with certification of a class of <b>all Ohio residents</b> on the table — then immediately asked the Sixth Circuit to review its own ruling, knowing the scale.</p>
+      </div>
+      <div class="brk">
+        <div class="d">26 MAR – 25 MAY 2026 · EU</div>
+        <h3>EU universal ban enters its decisive phase</h3>
+        <p>ECHA published the SEAC draft opinion and ran a final public consultation. The committees recommend <b>cutting many exemptions</b>. The verdict that feeds the Commission is due <b>end of 2026</b>.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- COUNTDOWN -->
+  <div class="countdown">
+    <div class="cd-text">
+      <div class="lbl">Countdown · The EU Verdict</div>
+      <h3>SEAC final opinion → European Commission</h3>
+      <p>ECHA's scientific committees are expected to hand their final opinion on the universal PFAS restriction to the Commission by the close of 2026 — the gateway to a binding EU-wide ban.</p>
+    </div>
+    <div class="cd-clock" id="clock">
+      <div class="cd-unit"><div class="n" id="cd-d">—</div><div class="u">Days</div></div>
+      <div class="cd-unit"><div class="n" id="cd-h">—</div><div class="u">Hrs</div></div>
+      <div class="cd-unit"><div class="n" id="cd-m">—</div><div class="u">Min</div></div>
+      <div class="cd-unit"><div class="n" id="cd-s">—</div><div class="u">Sec</div></div>
+    </div>
+  </div>
+
+  <!-- LIVE FEED -->
+  <section id="livefeed">
+    <div class="sec-head"><span class="sec-num feed-num"><span class="feed-dot"></span> LIVE</span><h2>Live Feed</h2></div>
+    <p class="sec-sub">Real PFAS headlines, auto-pulled from Google News every time the page loads — this part genuinely self-updates, and it's what the red ticker up top now reads from. <b>It works best when the page is hosted</b> (GitHub Pages, Netlify) or opened as a saved file in your browser; inside the Claude preview the sandbox may block the request, in which case you'll see a notice and everything else still works.<span id="feedStatus"></span></p>
+    <div class="feed-controls">
+      <button class="feed-tab active" data-cat="all">All PFAS</button>
+      <button class="feed-tab" data-cat="litigation">Litigation</button>
+      <button class="feed-tab" data-cat="corporate">DuPont / Corp</button>
+      <button class="feed-tab" data-cat="europe">EU / Europe</button>
+      <button id="feedRefresh" class="feed-refresh">↻ Refresh</button>
+    </div>
+    <div id="feedList" class="feed-list"></div>
+  </section>
+
+  <!-- ABOUT -->
+  <section id="about">
+    <div class="sec-head"><span class="sec-num">00</span><h2>Start Here — The Whole Story</h2></div>
+    <p class="sec-sub">New to this? Read the two-minute version, then watch the documentary. Everything else on this page is the live, ongoing aftermath of what's described below.</p>
+
+    <div class="about-prose">
+      <p>In the 1940s, DuPont began making <b>Teflon</b> — the slick nonstick coating on pans — using a class of synthetic chemicals now called <b>PFAS</b>, "per- and polyfluoroalkyl substances." Their superpower is an almost unbreakable carbon–fluorine bond: they repel water, grease and heat, and they essentially never break down. That same indestructibility is the problem. Once released, they stay in soil, water, and living bodies effectively forever — hence the nickname <b>"forever chemicals."</b></p>
+      <p>For decades, DuPont manufactured one of them — <b>PFOA (C8)</b> — at its Washington Works plant near Parkersburg, West Virginia, and discharged it into the air, the river, and unlined landfills. Internal company documents later showed DuPont had its own evidence of health risks — and kept producing and dumping it anyway. Cattle on a neighboring farm owned by <b>Wilbur "Earl" Tennant</b> began dying gruesomely. Tennant couldn't get anyone to listen — until a corporate defense lawyer named <b>Robert Bilott</b> took the case in the late 1990s and, sifting through DuPont's own files, uncovered the scope of the cover-up.</p>
+      <p>Bilott's litigation forced the creation of the independent <b>C8 Science Panel</b>, which studied tens of thousands of exposed residents and confirmed probable links between PFOA and diseases including kidney and testicular cancer. The bombshell since: PFAS aren't just a Parkersburg problem. They're in the rain, the oceans, and the blood of <b>nearly every human on Earth</b> — roughly 97% of Americans test positive. What began as one company's contamination became a planetary one.</p>
+      <p>That's why this page exists. The fight has since split into many fronts — Bilott's attempt to win court-ordered science and monitoring for everyone with PFAS in their blood (<a href="#hardwick">Hardwick II</a>); the <a href="#eu">EU's move to ban the whole class</a>; lawsuits across <a href="#europe">Europe</a>; DuPont's repeated <a href="#shell">corporate restructuring</a>; the <a href="#us">US regulatory rollback</a>; and the situation in <a href="#ireland">Ireland</a>. The story isn't over. It's compounding.</p>
+    </div>
+
+    <div class="panels" style="margin-top:30px">
+      <div class="panel">
+        <h3>DuPont <span class="flag">Defendant</span></h3>
+        <div class="loc">Founded 1802 · Wilmington, Delaware</div>
+        <ul>
+          <li>One of America's oldest and largest chemical companies — started in <b>gunpowder</b>, later a giant of synthetic materials (nylon, Kevlar, Teflon).</li>
+          <li>Made <b>PFOA/C8</b> to manufacture Teflon at <b>Washington Works</b>, contaminating drinking water for tens of thousands.</li>
+          <li>Internal files showed it tracked health risks for decades — including secret monitoring of exposed employees — without telling regulators or the public.</li>
+          <li>Now fragmented into <b>"New DuPont," Chemours, Corteva</b> and (from Nov 2025) <b>Qnity</b>. Current CEO: <b>Lori Koch</b>.</li>
+        </ul>
+      </div>
+      <div class="panel">
+        <h3>Robert Bilott <span class="flag">The Lawyer</span></h3>
+        <div class="loc">Plaintiffs' attorney · Taft Stettinius &amp; Hollister</div>
+        <ul>
+          <li>A <b>corporate defense lawyer who switched sides</b> after taking Earl Tennant's case in 1998–99.</li>
+          <li>Uncovered DuPont's internal documents and secured the <b>C8 Science Panel</b> plus settlements worth hundreds of millions.</li>
+          <li>Wrote the memoir <b>Exposure</b> (2019); his story inspired the 2019 film <b>Dark Waters</b> (Mark Ruffalo).</li>
+          <li>Now driving the <b>Hardwick</b> cases — the attempt to win monitoring and a science panel for everyone with PFAS in their blood. He appears in the video below.</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="video-block">
+      <div class="video-cap"><span class="badge b-live">Watch</span> Veritasium · "How One Company Secretly Poisoned The Planet" · May 2025 · features Rob Bilott</div>
+      <div class="video-frame">
+        <iframe src="https://www.youtube-nocookie.com/embed/SC2eSujzrUY" title="Veritasium — How One Company Secretly Poisoned The Planet" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen loading="lazy"></iframe>
+      </div>
+      <p style="font-size:12px;color:var(--paper-faint);font-family:var(--mono);margin-top:10px">If the embed is blocked, watch directly → <a href="https://www.youtube.com/watch?v=SC2eSujzrUY" target="_blank" rel="noopener" style="color:var(--toxic)">youtube.com/watch?v=SC2eSujzrUY</a></p>
+    </div>
+  </section>
+
+  <!-- HARDWICK -->
+  <section id="hardwick">
+    <div class="sec-head"><span class="sec-num">01</span><h2>The Hardwick Front &amp; Bilott</h2></div>
+    <p class="sec-sub">Robert Bilott — the <b>Dark Waters</b> lawyer — is trying to scale the playbook he built in West Virginia into something close to a reckoning for everyone carrying PFAS in their blood. This is the thread to watch, because a win here becomes a template anyone can copy state by state.</p>
+    <div class="tl">
+      <div class="ev win"><div class="ev-top"><span class="date">2005</span><span class="badge b-win">Precedent</span></div><h4>The C8 Science Panel is born</h4><p>Bilott's Parkersburg settlement funded an independent epidemiology panel that later found probable links between PFOA and diseases including kidney and testicular cancer — forcing DuPont to fund $235M in medical monitoring. The blueprint for everything that follows.</p><div class="src">Legal Newsline / case record</div></div>
+      <div class="ev"><div class="ev-top"><span class="date">2018</span><span class="badge b-mut">Filed</span></div><h4>Hardwick v. 3M — the planetary swing</h4><p>Filed for a class of nearly every American with detectable PFAS in their blood (~95% of the population). Notably sought no cash — only medical monitoring and a court-ordered science panel.</p><div class="src">Taft Law / National Law Review</div></div>
+      <div class="ev"><div class="ev-top"><span class="date">MAR 2022</span><span class="badge b-mut">Certified</span></div><h4>~11.8M-person Ohio class certified</h4><p>An Ohio federal court rejected the nationwide class but certified a statewide class of nearly all Ohio residents subject to its laws.</p><div class="src">6th Cir. record / Maron Marvel</div></div>
+      <div class="ev hot"><div class="ev-top"><span class="date">27 NOV 2023</span><span class="badge b-alert">Dismissed</span></div><h4>Sixth Circuit kills it on standing</h4><p>Dismissed on the narrowest ground — traceability. Hardwick treated the ten defendants "as a collective" rather than tracing harm to each. Judge Kethledge's opener: <em>"Seldom is so ambitious a case filed on so slight a basis."</em></p><div class="src">Legal Newsline / Mondaq</div></div>
+      <div class="ev"><div class="ev-top"><span class="date">2024</span><span class="badge b-pend">Refiled</span></div><h4>Hardwick II lands in Ohio state court</h4><p>Strategic shift: refiled in state court, which isn't bound by the federal Article III standing gate that sank version one. Scope narrowed to Ohio because many states don't recognize medical monitoring as a standalone claim.</p><div class="src">CMBG3 Law / National Law Review</div></div>
+      <div class="ev hot"><div class="ev-top"><span class="date">20 MAR 2026</span><span class="badge b-live">Active</span></div><h4>Allowed to proceed — appeal sought</h4><p>Court greenlit potential certification of a class of all Ohio residents (proposed: ≥0.05 ppt PFOA + ≥0.05 ppt any other PFAS in serum), then immediately referred its own decision up to the Sixth Circuit. Analysts warn a science panel could cost defendants "untold billions" and pull in downstream companies.</p><div class="src">National Law Review / CMBG3 / Bloomberg Law</div></div>
+    </div>
+  </section>
+
+  <!-- EU -->
+  <section id="eu">
+    <div class="sec-head"><span class="sec-num">02</span><h2>The EU Universal Restriction</h2></div>
+    <p class="sec-sub">The most sweeping chemicals regulation the EU has attempted in years — a near-total ban on <b>10,000+ PFAS</b> under REACH, proposed by Germany, the Netherlands, Sweden, Denmark and Norway. Unlike the US, the EU is tightening, not loosening.</p>
+    <div class="tl">
+      <div class="ev"><div class="ev-top"><span class="date">JAN 2023</span><span class="badge b-mut">Submitted</span></div><h4>Five-country proposal lodged with ECHA</h4><p>A broad prohibition across 14 key sectors plus PFAS manufacture — covering over 90% of EU PFAS use and emissions.</p><div class="src">ECHA</div></div>
+      <div class="ev"><div class="ev-top"><span class="date">2023</span><span class="badge b-mut">Consulted</span></div><h4>5,600+ stakeholder submissions</h4><p>A six-month consultation drew one of the largest responses in ECHA history.</p><div class="src">ECHA / Linklaters</div></div>
+      <div class="ev"><div class="ev-top"><span class="date">20 AUG 2025</span><span class="badge b-mut">Revised</span></div><h4>Updated proposal published</h4><p>Broad ban retained, with mostly time-limited derogations for essential industrial uses and stricter, shorter timelines for consumer products.</p><div class="src">ECHA</div></div>
+      <div class="ev"><div class="ev-top"><span class="date">26 MAR 2026</span><span class="badge b-live">Active</span></div><h4>SEAC draft opinion + final consultation</h4><p>RAC &amp; SEAC draft opinions recommend <b>removing or sharply cutting exemptions</b>. 60-day consultation ran to 25 May 2026 — likely industry's last chance to comment.</p><div class="src">Covington / White &amp; Case / ECHA</div></div>
+      <div class="ev hot"><div class="ev-top"><span class="date">END 2026</span><span class="badge b-pend">Pending</span></div><h4>Final opinion → Commission (THE VERDICT)</h4><p>SEAC adopts its final opinion and ECHA transmits everything to the European Commission by year-end. The Commission then decides on amending REACH Annex XVII.</p><div class="src">ECHA / Covington</div></div>
+      <div class="ev"><div class="ev-top"><span class="date">FROM 2029</span><span class="badge b-pend">Projected</span></div><h4>Earliest bite for consumer &amp; medical products</h4><p>If the Commission follows the committees, marketing/manufacture of PFAS-containing medicines, devices, cosmetics and consumer goods could be severely restricted from 2029.</p><div class="src">Covington &amp; Burling</div></div>
+    </div>
+  </section>
+
+  <!-- EUROPE LITIGATION -->
+  <section id="europe">
+    <div class="sec-head"><span class="sec-num">03</span><h2>Europe — The Litigation Front</h2></div>
+    <p class="sec-sub">Outside the regulatory track, the courtroom fights are concentrated where there's an identifiable polluting plant. European litigation is "just at the start," in the words of one Amsterdam lawyer — but moving fast.</p>
+    <div class="panels">
+      <div class="panel">
+        <h3>Chemours / DuPont <span class="flag">NL 🇳🇱</span></h3>
+        <div class="loc">Dordrecht — Europe's Parkersburg</div>
+        <ul>
+          <li><span class="dt">27 Sep 2023:</span> Rotterdam court held <b>Chemours liable</b> for environmental damage from PFAS releases 1984–1998 — even though it held permits at the time.</li>
+          <li>Civil suit by <b>2,700+ residents</b> alleges permits were obtained with misleading "no risk" information; a criminal complaint seeks investigation of the company and former executives.</li>
+          <li><span class="dt">Dec 2025:</span> First-ever suit against the <b>Dutch State</b> over national PFAS policy.</li>
+          <li><span class="dt">Mar 2026:</span> Foundation "PFAS Vrij" sues to <b>force an immediate halt</b> to emissions + compensation.</li>
+        </ul>
+      </div>
+      <div class="panel">
+        <h3>3M <span class="flag">BE 🇧🇪</span></h3>
+        <div class="loc">Zwijndrecht, near Antwerp</div>
+        <ul>
+          <li><span class="dt">2021:</span> Elevated PFOS found; blood tests showed exposure in over half of ~800 nearby residents.</li>
+          <li><span class="dt">2022:</span> 3M settled with the Flemish government for ~<b>€571M</b> in remediation.</li>
+          <li><span class="dt">24 Feb 2026:</span> Residents' trial opened in Antwerp — hundreds seeking ~<b>€30M</b>; lawyers warn illness can surface decades later, like asbestos.</li>
+          <li>3M says it stopped PFAS production at the plant in 2024 and pledged to end <b>all</b> PFAS manufacturing by end of 2025.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- SHELL GAMES -->
+  <section id="shell">
+    <div class="sec-head"><span class="sec-num">04</span><h2>The Corporate Shell Games</h2></div>
+    <p class="sec-sub">Three waves of restructuring have split "DuPont" into separate boxes — widely read as moving liability and assets apart. Courts have pushed back, but the reshuffling keeps coming.</p>
+    <div class="tl">
+      <div class="ev"><div class="ev-top"><span class="date">2015</span><span class="badge b-mut">Spinoff</span></div><h4>Chemours carved out</h4><p>DuPont spun off its chemical division — in part, advocates say, to ring-fence PFAS liability. Chemours later claimed DuPont's liability estimates were "spectacularly wrong"; the suit was dismissed on procedure.</p><div class="src">EWG / Chemours filings</div></div>
+      <div class="ev"><div class="ev-top"><span class="date">2019</span><span class="badge b-mut">Split</span></div><h4>DowDuPont breaks into three</h4><p>Produced "New DuPont," Corteva (agriculture) and Dow as separate public companies.</p><div class="src">Delaware Business Times</div></div>
+      <div class="ev"><div class="ev-top"><span class="date">2021–2023</span><span class="badge b-mut">Cost-share</span></div><h4>~$4B cost-sharing pact + $1.185B water deal</h4><p>DuPont, Corteva &amp; Chemours set up an escrow and split legacy costs; later reached the ~$1.185B settlement with US public water systems.</p><div class="src">SEC 8-K / King Law</div></div>
+      <div class="ev win"><div class="ev-top"><span class="date">FEB 2024</span><span class="badge b-win">Court win</span></div><h4>"Corporate shell games" rejected (NC)</h4><p>NC Business Court: if "old" DuPont is liable, New DuPont and Corteva are on the hook too. AG: companies "cannot avoid responsibility by engaging in corporate restructuring schemes."</p><div class="src">NC Dept. of Justice</div></div>
+      <div class="ev"><div class="ev-top"><span class="date">01 NOV 2025</span><span class="badge b-mut">Spinoff</span></div><h4>Qnity Electronics spun off (NYSE: Q)</h4><p>DuPont shed its electronics arm into a new S&amp;P 500 company. CEO <b>Lori Koch</b> (since 1 Jun 2025) leads DuPont; Ed Breen is chairman; Jon Kemp runs Qnity.</p><div class="src">DuPont / Qnity press</div></div>
+      <div class="ev"><div class="ev-top"><span class="date">MAR 2026</span><span class="badge b-pend">Proposed</span></div><h4>Reverse stock split floated</h4><p>DuPont proposed a reverse split after the Qnity spinoff re-rated the shares.</p><div class="src">CNBC</div></div>
+    </div>
+  </section>
+
+  <!-- US FRONT -->
+  <section id="us">
+    <div class="sec-head"><span class="sec-num">05</span><h2>US Regulatory &amp; Settlement Front</h2></div>
+    <p class="sec-sub">The US is the opposite of the EU right now — enforcement is <b>loosening</b> even as money moves. Two clocks matter: regulatory rollback comment periods, and settlement claim deadlines where unclaimed money simply evaporates.</p>
+    <div class="tl">
+      <div class="ev win"><div class="ev-top"><span class="date">APR 2024</span><span class="badge b-win">Landmark</span></div><h4>First-ever federal drinking-water limits</h4><p>EPA set enforceable MCLs for six PFAS — PFOA &amp; PFOS at 4 parts per trillion.</p><div class="src">US EPA</div></div>
+      <div class="ev hot"><div class="ev-top"><span class="date">14 MAY 2025</span><span class="badge b-alert">Rollback</span></div><h4>EPA keeps PFOA/PFOS but delays to 2031</h4><p>Retains the two headline limits, pushes compliance to 2031, and signals it will rescind limits for four other PFAS.</p><div class="src">US EPA / White &amp; Case</div></div>
+      <div class="ev hot"><div class="ev-top"><span class="date">18 MAY 2026</span><span class="badge b-alert">Rollback</span></div><h4>Two proposed rules: rescind + extend</h4><p>Proposes rescinding limits for PFHxS, PFNA, GenX &amp; the Hazard Index mixture, and a 2-year extension for PFOA/PFOS. <b>Comment closes 20 Jul 2026; hearing 7 Jul 2026.</b></p><div class="src">US EPA / Harvard EELP</div></div>
+      <div class="ev"><div class="ev-top"><span class="date">ONGOING</span><span class="badge b-live">Active</span></div><h4>AFFF MDL — 15,000+ cases</h4><p>Judge Gergel's firefighting-foam multidistrict litigation (S.C.) keeps pushing 3M, DuPont, BASF and others toward a broader personal-injury settlement.</p><div class="src">King Law / MDL 2873</div></div>
+      <div class="ev hot"><div class="ev-top"><span class="date">2026 DEADLINES</span><span class="badge b-alert">Act now</span></div><h4>$13.6B in settlements — claims expiring</h4><p>Water utilities must file to claim: <b>DuPont fund by 30 Jun 2026</b>, 3M fund by 31 Jul 2026. Unclaimed money is lost.</p><div class="src">NRDC</div></div>
+    </div>
+  </section>
+
+  <!-- IRELAND -->
+  <section id="ireland">
+    <div class="sec-head"><span class="sec-num">06</span><h2>Ireland Watch</h2></div>
+    <p class="sec-sub">Ireland runs mainly through EU law — strong on regulation and cleanup, weak on individual compensation. There is <b>no US-style class action</b> here; the realistic levers are testing, the utility's legal duty, and self-protection.</p>
+    <div class="panels">
+      <div class="panel">
+        <h3>The new legal limits</h3>
+        <div class="loc">EU Drinking Water Directive · live</div>
+        <ul>
+          <li><b>0.1 µg/L</b> "Sum of PFAS" (20 specified compounds).</li>
+          <li><b>0.5 µg/L</b> "Total PFAS" (incl. unlisted).</li>
+          <li>Compliance required <b>from 12 Jan 2026</b>, monitored at your tap. Enforced via Drinking Water Regs 2023.</li>
+          <li>Regulator: <b>EPA</b> oversees Uisce Éireann; HSE advises on health, factoring in vulnerable groups.</li>
+        </ul>
+      </div>
+      <div class="panel">
+        <h3>What's been found &amp; where you stand</h3>
+        <div class="loc">Monitoring since 2019</div>
+        <ul>
+          <li><b>Two Pot River</b> exceeded the sum-of-20 limit (~0.68 µg/L) — flagged for follow-up.</li>
+          <li><b>Dublin Airport</b> area: firefighting foam stopped in 2013, but elevated PFAS detected in nearby streams.</li>
+          <li>Research: <b>INVEST-pFASST</b> (2023–27) mapping sources; <b>ELEVATE</b> found PFAS in air, dust, water &amp; human milk.</li>
+          <li><b>Public supply?</b> The utility must meet limits. <b>Private well / group scheme?</b> Testing &amp; treatment are on you — GAC or reverse osmosis work; softeners don't.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- FIELD -->
+  <section id="field">
+    <div class="sec-head"><span class="sec-num">07</span><h2>The Wider Forever-Chemicals Field</h2></div>
+    <p class="sec-sub">PFAS are the famous ones, but "persistent" toxics are a family. These differ a lot in toxicity and evidence — "equally dangerous" is a simplification — but persistence is what unites them.</p>
+    <div class="fields">
+      <div class="field"><div class="tag">Plastic fragments</div><h4>Microplastics</h4><p>Persist for centuries; now found in human blood, placentas and organs. Health science is younger than PFAS but moving fast.</p></div>
+      <div class="field"><div class="tag">The precedent</div><h4>PCBs</h4><p>Banned in the US in 1979, largely made by Monsanto, yet still in old buildings, sediment and the food chain. The historical template for the PFAS story.</p></div>
+      <div class="field"><div class="tag">Combustion byproduct</div><h4>Dioxins</h4><p>Among the most toxic persistent compounds known; accumulate in fat and the food supply.</p></div>
+      <div class="field"><div class="tag">Flame retardants</div><h4>PBDEs</h4><p>In furniture foam, electronics and textiles; persistent, bioaccumulative, linked to developmental and thyroid effects.</p></div>
+      <div class="field"><div class="tag">Legacy pesticides</div><h4>Organochlorines</h4><p>DDT and relatives — banned decades ago but still measurable in the environment and in people.</p></div>
+      <div class="field"><div class="tag">Not "forever," still bad</div><h4>BPA &amp; Phthalates</h4><p>Serious endocrine disruptors in plastics &amp; packaging, but they break down fast — the worry is constant re-exposure, not permanence.</p></div>
+    </div>
+    <div style="margin-top:26px">
+      <div class="players">
+        <div class="pl"><div class="role">Plaintiffs' Attorney</div><div class="name">Robert Bilott</div><div class="note">Dark Waters lawyer; architect of the science-panel strategy.</div></div>
+        <div class="pl"><div class="role">DuPont CEO</div><div class="name">Lori Koch</div><div class="note">Since 1 Jun 2025; Ed Breen now chairman.</div></div>
+        <div class="pl"><div class="role">AFFF MDL Judge</div><div class="name">Richard Gergel</div><div class="note">Presiding over 15,000+ foam cases in S.C.</div></div>
+        <div class="pl"><div class="role">EU Dossier</div><div class="name">DE·NL·SE·DK·NO</div><div class="note">The five states driving the universal ban.</div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SOURCES -->
+  <section id="sources">
+    <div class="sec-head"><span class="sec-num">08</span><h2>Keep It Live — Set Your Own Alerts</h2></div>
+    <p class="sec-sub">This page is a curated snapshot. These are the primary, mostly-free sources that break PFAS news first — wire them into alerts so updates come to <b>you</b>. (Links open the live source.)</p>
+    <div class="src-grid">
+      <a class="scard" href="https://www.google.com/alerts" target="_blank" rel="noopener"><span class="go">↗</span><div class="k">Tier 1 · Auto-alerts</div><h4>Google Alerts</h4><p>Create alerts for "Hardwick II", PFAS "Sixth Circuit", "universal PFAS restriction", PFAS Ireland. As-it-happens for litigation.</p></a>
+      <a class="scard" href="https://www.courtlistener.com" target="_blank" rel="noopener"><span class="go">↗</span><div class="k">Tier 3 · Primary docket</div><h4>CourtListener</h4><p>Free Law Project. Search the case &amp; set email alerts on new filings — closest thing to a primary-source feed.</p></a>
+      <a class="scard" href="https://eelp.law.harvard.edu/tracker/pfas-in-drinking-water/" target="_blank" rel="noopener"><span class="go">↗</span><div class="k">Tier 2 · Tracker</div><h4>Harvard EELP PFAS Tracker</h4><p>A clean, dated, lawyer-maintained timeline of US PFAS drinking-water actions. The single best US backbone source.</p></a>
+      <a class="scard" href="https://echa.europa.eu/hot-topics/perfluoroalkyl-chemicals-pfas" target="_blank" rel="noopener"><span class="go">↗</span><div class="k">Tier 2 · EU primary</div><h4>ECHA — PFAS Hot Topic</h4><p>The official source for the universal restriction: opinions, consultations, timeline.</p></a>
+      <a class="scard" href="https://www.jdsupra.com/topics/pfas/" target="_blank" rel="noopener"><span class="go">↗</span><div class="k">Tier 2 · Analysis</div><h4>JD Supra · PFAS</h4><p>Law-firm bulletins published almost daily; subscribe by email or RSS. (Pair with NatLawReview.)</p></a>
+      <a class="scard" href="https://www.epa.ie/publications/" target="_blank" rel="noopener"><span class="go">↗</span><div class="k">Tier 2 · Ireland</div><h4>Irish EPA Publications</h4><p>Monitoring reports &amp; drinking-water audits for Ireland. Bookmark and check quarterly.</p></a>
+    </div>
+    <p style="font-size:13px;color:var(--paper-faint);margin-top:18px;font-family:var(--mono)">TIP: drop the Google Alert + JD Supra feeds into a free reader (Feedly / Inoreader) so everything lands in one place, and set a quarterly calendar reminder to eyeball ECHA + Harvard EELP directly as a backstop.</p>
+  </section>
+
+  <!-- NOTES -->
+  <section id="notes">
+    <div class="sec-head"><span class="sec-num">09</span><h2>My Watchlist &amp; Notes</h2></div>
+    <p class="sec-sub">Jot the updates you find — a date, a ruling, a link. They'll persist on this device where supported, so your hub keeps growing between visits.</p>
+    <div class="notes-box">
+      <div class="notes-in">
+        <input id="noteInput" type="text" placeholder="e.g. '6th Cir. accepted Hardwick II appeal — oral args set for...'" maxlength="280">
+        <button id="addNote">Log it</button>
+      </div>
+      <div id="noteList"></div>
+      <div class="store-note" id="storeNote"></div>
+    </div>
+  </section>
+
+  <!-- FOOTER -->
+  <footer>
+    <div class="foot-grid">
+      <div class="big">Forever<br><em>Watch.</em></div>
+      <p class="disc">A personal tracking hub assembled from public reporting and primary sources, current as of <b>2 June 2026</b>. Dates and figures change — always confirm against the live sources above before relying on anything. <b>This is not legal, medical, or financial advice.</b> If you were exposed in a contaminated area, an attorney can assess active settlement funds (several have 2026 deadlines), and a clinician can advise on health monitoring.</p>
+    </div>
+  </footer>
+
+</div>
+
+<script>
+  // ===== Countdown to end of 2026 (EU verdict window) =====
+  var target = new Date("2026-12-31T23:59:59").getTime();
+  function tick(){
+    var now = Date.now(), gap = target - now;
+    if(gap < 0){ document.getElementById("clock").innerHTML = '<div class="cd-unit"><div class="n">DUE</div><div class="u">Opinion window open</div></div>'; return; }
+    var d = Math.floor(gap/86400000),
+        h = Math.floor(gap%86400000/3600000),
+        m = Math.floor(gap%3600000/60000),
+        s = Math.floor(gap%60000/1000);
+    document.getElementById("cd-d").textContent = d;
+    document.getElementById("cd-h").textContent = String(h).padStart(2,"0");
+    document.getElementById("cd-m").textContent = String(m).padStart(2,"0");
+    document.getElementById("cd-s").textContent = String(s).padStart(2,"0");
+  }
+  tick(); setInterval(tick, 1000);
+
+  // ===== LIVE FEED — Google News RSS via CORS proxy =====
+  var FEED_CATS = {
+    all:        'PFAS "forever chemicals"',
+    litigation: 'PFAS (lawsuit OR settlement OR court OR verdict OR Hardwick)',
+    corporate:  '(DuPont OR Chemours OR Corteva) PFAS',
+    europe:     'PFAS (EU OR Europe OR ECHA OR ban OR Ireland)'
+  };
+  var feedList = document.getElementById("feedList");
+  var feedStatus = document.getElementById("feedStatus");
+  var currentCat = "all";
+
+  function esc(t){ var d = document.createElement("div"); d.textContent = t; return d.innerHTML; }
+  function timeAgo(d){
+    var s = (Date.now() - d.getTime())/1000;
+    if(isNaN(s)) return "";
+    if(s < 3600) return Math.max(1,Math.floor(s/60)) + "m ago";
+    if(s < 86400) return Math.floor(s/3600) + "h ago";
+    return Math.floor(s/86400) + "d ago";
+  }
+  function updateTicker(items){
+    if(!items.length) return;
+    var spans = items.map(function(it){ return "<span>" + esc(it.title) + "</span>"; }).join("");
+    document.getElementById("tick").innerHTML = spans + spans; // duplicate for seamless -50% loop
+  }
+  function updateBreaking(top){
+    var brk = document.getElementById("brkLive");
+    if(!brk || !top) return;
+    var meta = "● LIVE" + (top.source ? " · " + esc(top.source) : "") + (isNaN(top.date) ? "" : " · " + timeAgo(top.date));
+    brk.innerHTML = '<div class="d">' + meta + '</div>' +
+      '<h3><a class="brk-link" href="' + top.link + '" target="_blank" rel="noopener">' + esc(top.title) + '</a></h3>' +
+      '<p>The newest headline in the live feed — tap to read the original source. (Falls back to the Hardwick II story when the feed is unreachable.)</p>';
+  }
+  function renderFeed(items){
+    feedList.innerHTML = "";
+    items.forEach(function(it){
+      var a = document.createElement("a");
+      a.className = "feed-item"; a.href = it.link; a.target = "_blank"; a.rel = "noopener";
+      var meta = (it.source ? esc(it.source) : "News") + (isNaN(it.date) ? "" : " · " + timeAgo(it.date));
+      a.innerHTML = '<div class="fi-title">' + esc(it.title) + '</div><div class="fi-meta">' + meta + '</div>';
+      feedList.appendChild(a);
+    });
+  }
+  async function loadFeed(cat){
+    currentCat = cat;
+    feedList.innerHTML = '<div class="feed-loading">Fetching the latest headlines…</div>';
+    feedStatus.innerHTML = "";
+    var q = FEED_CATS[cat] || FEED_CATS.all;
+    var gnews = "https://news.google.com/rss/search?q=" + encodeURIComponent(q) + "&hl=en-US&gl=US&ceid=US:en";
+    var proxy = "https://api.allorigins.win/get?url=" + encodeURIComponent(gnews);
+    try{
+      var res = await fetch(proxy, {cache:"no-store"});
+      if(!res.ok) throw new Error("proxy " + res.status);
+      var data = await res.json();
+      var xml = new DOMParser().parseFromString(data.contents, "text/xml");
+      var raw = Array.prototype.slice.call(xml.querySelectorAll("item"));
+      if(!raw.length) throw new Error("no items");
+      var items = raw.map(function(it){
+        var title = (it.querySelector("title") || {}).textContent || "";
+        var src = (it.querySelector("source") || {}).textContent || "";
+        if(src && title.indexOf(" - " + src) === title.length - (src.length + 3)) title = title.slice(0, -(src.length + 3));
+        return {
+          title: title,
+          link: (it.querySelector("link") || {}).textContent || "#",
+          date: new Date(((it.querySelector("pubDate") || {}).textContent) || ""),
+          source: src
+        };
+      }).sort(function(a,b){ return b.date - a.date; });
+      renderFeed(items.slice(0, 14));
+      updateTicker(items.slice(0, 6));
+      if(cat === "all") updateBreaking(items[0]);
+      feedStatus.innerHTML = ' &nbsp;<span style="color:var(--toxic)">● LIVE</span> · ' + new Date().toLocaleTimeString();
+    }catch(e){
+      feedList.innerHTML = '<div class="feed-error">⚠ Couldn\'t reach the live feed right now. This almost always means the page is running inside a sandbox that blocks outside requests (such as the Claude preview). It should work once the page is <b>hosted</b> (GitHub Pages / Netlify) or opened as a <b>saved file</b> in your own browser. The curated timelines below are unaffected.<br><br><a href="https://news.google.com/search?q=' + encodeURIComponent(q) + '" target="_blank" rel="noopener">↗ Open this search on Google News instead</a></div>';
+      feedStatus.innerHTML = ' &nbsp;<span style="color:var(--amber)">○ offline</span>';
+    }
+  }
+  document.querySelectorAll(".feed-tab").forEach(function(btn){
+    btn.addEventListener("click", function(){
+      document.querySelectorAll(".feed-tab").forEach(function(b){ b.classList.remove("active"); });
+      btn.classList.add("active");
+      loadFeed(btn.getAttribute("data-cat"));
+    });
+  });
+  document.getElementById("feedRefresh").addEventListener("click", function(){ loadFeed(currentCat); });
+  loadFeed("all");
+
+  // ===== Notes (persistent via window.storage, graceful fallback) =====
+  var KEY = "forever_watch_notes";
+  var notes = [];
+  var listEl = document.getElementById("noteList");
+  var inputEl = document.getElementById("noteInput");
+  var storeNote = document.getElementById("storeNote");
+  var canPersist = (typeof window !== "undefined" && window.storage && typeof window.storage.get === "function");
+
+  function render(){
+    if(!notes.length){ listEl.innerHTML = '<div class="note-empty">No notes yet — log your first update above.</div>'; return; }
+    listEl.innerHTML = "";
+    notes.slice().reverse().forEach(function(n){
+      var div = document.createElement("div"); div.className = "note";
+      var left = document.createElement("div");
+      left.innerHTML = '<div class="nt"></div><div class="nd">'+n.date+'</div>';
+      left.querySelector(".nt").textContent = n.text;
+      var btn = document.createElement("button"); btn.innerHTML = "&times;"; btn.title = "Delete";
+      btn.onclick = function(){ notes = notes.filter(function(x){return x.id !== n.id;}); persist(); render(); };
+      div.appendChild(left); div.appendChild(btn); listEl.appendChild(div);
+    });
+  }
+  function persist(){
+    if(!canPersist) return;
+    try{ window.storage.set(KEY, JSON.stringify(notes), false); }catch(e){}
+  }
+  function load(){
+    if(!canPersist){
+      storeNote.textContent = "⚠ Persistent storage unavailable here — notes last for this session only. They'll save if you keep the hub inside Claude.";
+      render(); return;
+    }
+    storeNote.textContent = "✓ Notes save to this device.";
+    try{
+      window.storage.get(KEY, false).then(function(r){
+        if(r && r.value){ try{ notes = JSON.parse(r.value) || []; }catch(e){ notes = []; } }
+        render();
+      }).catch(function(){ notes = []; render(); });
+    }catch(e){ notes = []; render(); }
+  }
+  function add(){
+    var t = inputEl.value.trim(); if(!t) return;
+    var now = new Date();
+    notes.push({ id: Date.now()+"-"+Math.random().toString(36).slice(2,6), text: t,
+      date: now.toLocaleDateString("en-IE",{day:"2-digit",month:"short",year:"numeric"}) });
+    inputEl.value = ""; persist(); render();
+  }
+  document.getElementById("addNote").onclick = add;
+  inputEl.addEventListener("keydown", function(e){ if(e.key === "Enter") add(); });
+  load();
+
+  // ===== Staggered reveal on scroll =====
+  var obs = new IntersectionObserver(function(entries){
+    entries.forEach(function(en){ if(en.isIntersecting){ en.target.style.opacity=1; en.target.style.transform="none"; obs.unobserve(en.target);} });
+  }, {threshold:.12});
+  document.querySelectorAll(".ev, .panel, .field, .scard, .brk, .pl").forEach(function(el,i){
+    el.style.opacity=0; el.style.transform="translateY(14px)";
+    el.style.transition="opacity .5s ease "+(i%6*0.04)+"s, transform .5s ease "+(i%6*0.04)+"s";
+    obs.observe(el);
+  });
+</script>
+</body>
+</html>
